@@ -49,3 +49,13 @@ Ce lot ne modifie ni les fonctions du moteur ni ses dépendances, ne télécharg
 - Import de `MU-TH-UR-6000-CRYPTO-LAB.zip` : agent crypto et contrôleur Freqtrade en complément du moteur v8. `make run` lance le nouveau moteur, `make run-web` conserve l'ancien.
 - Suppression des identifiants prédéfinis ; simulation explicitement armée, contrôle `dry_run` booléen strict, authentification requise, API locale et routes REST actuelles, blocage des sorties globales. Pas de refonte de la politique d'apprentissage.
 - Documentation et logs locaux, sans clé réelle. Les 14 tests hors ligne et contrôles syntaxiques passent ; aucune instance Freqtrade réelle ou simulée n'a été contactée. PyTorch et intégration de bout en bout non qualifiés.
+
+## 13 décembre 2026 — Boucle autonome marché V2
+
+Audit : les bougies n'alimentaient pas la décision, la paire pouvait être choisie au hasard hors whitelist et la variation du PnL global rémunérait parfois une action sans rapport. Le modèle n'avait pas non plus de mémoire durable des décisions en attente.
+
+- Connexion effective à la whitelist, aux bougies clôturées et aux résultats de trades par identifiant. Les observations numériques rejoignent la représentation Web et une nouvelle tête prédit les caractéristiques de la bougie suivante.
+- Règle de récompense : résultat absolu net de position clôturée dans la devise du bot ; signe conservé, gradient borné. Traitement des décisions acceptées et identifiées, sans attribuer un PnL d'une autre position ; le résultat d'épisode reste une attribution heuristique. HOLD et erreurs API ne donnent pas de récompense inventée.
+- Contextes pré-décision, optimiseur et positions suivies enregistrés au checkpoint atomique ; import compatible des poids Web historiques sans écraser la v8 ni l'ancien checkpoint crypto.
+- Cockpit et traces locales des observations/prévisions/résultats ; respect du timeframe et des paires du bot, une décision par bougie, pas d'action si les observations sont absentes.
+- 24 tests hors ligne réussis, un test tenseur/serialization ignoré faute de PyTorch ; Python et scripts JS compilés. Aucune connexion Freqtrade réelle ou simulée, aucun entraînement GPU ni ordre effectués.

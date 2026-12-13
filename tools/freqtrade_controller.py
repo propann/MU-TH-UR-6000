@@ -24,7 +24,7 @@ class FreqtradeTool:
     """
     Outil d'interface avec une instance Freqtrade déjà en place en mode dry-run :
     - Interroge l'API REST locale (/api/v1/status, /api/v1/balance, /api/v1/profit, /api/v1/forceenter, /api/v1/forceexit, /api/v1/trades)
-    - Lance des commandes d'analyse/simulation (backtesting, download-data, show_config) via subprocess borné
+    - Propose des commandes CLI d'analyse bornées réservées à l'opérateur
     - Exige explicitement un statut dry-run avant toute exécution d'ordre simulé
     """
 
@@ -72,6 +72,9 @@ class FreqtradeTool:
                 raw = resp.read().decode("utf-8")
                 return True, json.loads(raw) if raw.strip() else {}
         except urllib.error.HTTPError as exc:
+            if exc.code == 401:
+                self._token = None
+                self._token_exp = 0.0
             return False, {"error": f"HTTP {exc.code}"}
         except Exception as exc:
             return False, {"error": f"Erreur API : {type(exc).__name__}"}
@@ -107,7 +110,7 @@ class FreqtradeTool:
         ok_cfg, cfg = self._http_json("GET", "/api/v1/show_config", auth=True)
         if not ok_cfg or not isinstance(cfg, dict) or cfg.get("dry_run") is not True:
             return {
-                "reachable": False,
+                "reachable": bool(ok_cfg and isinstance(cfg, dict)),
                 "dry_run": False,
                 "error": "API Freqtrade indisponible ou dry_run non confirmé",
                 "open_trades": [],
@@ -120,7 +123,7 @@ class FreqtradeTool:
         ok_bal, bal_data = self._http_json("GET", "/api/v1/balance", auth=True)
         ok_prf, prf_data = self._http_json("GET", "/api/v1/profit", auth=True)
 
-        if not (ok_st and isinstance(open_trades, list) and ok_bal and isinstance(bal_data, dict)
+        if not (ok_st and isinstance(open_trades, list) and all(isinstance(t, dict) for t in open_trades) and ok_bal and isinstance(bal_data, dict)
                 and ok_prf and isinstance(prf_data, dict)):
             return {"reachable": False, "dry_run": False, "error": "Télémétrie incomplète",
                     "open_trades": [], "balance": 0.0, "profit_pct": 0.0}
@@ -138,6 +141,7 @@ class FreqtradeTool:
             "reachable": True,
             "dry_run": dry_run,
             "state": cfg.get("state", "unknown"),
+            "stake_currency": cfg.get("stake_currency", ""),
             "strategy": cfg.get("strategy", ""),
             "timeframe": cfg.get("timeframe", ""),
             "open_trades": open_trades if (ok_st and isinstance(open_trades, list)) else [],
@@ -197,6 +201,17 @@ class FreqtradeTool:
             payload["amount"] = qty
         return self._http_json("POST", "/api/v1/forceexit", payload=payload, auth=True)
 
+    def get_whitelist(self):
+        ok, data = self._http_json("GET", "/api/v1/whitelist")
+        if not ok or not isinstance(data, dict) or not isinstance(data.get("whitelist"), list):
+            return []
+        return [p for p in data["whitelist"] if isinstance(p, str) and "/" in p]
+
+    def get_trade(self, trade_id):
+        if not str(trade_id).isdigit() or int(trade_id) <= 0:
+            return False, {"error": "Identifiant invalide"}
+        return self._http_json("GET", f"/api/v1/trade/{int(trade_id)}")
+
     def get_pair_candles(self, pair="BTC/USDT", timeframe="5m", limit=60):
         """Récupère les dernières bougies d'une paire via l'API Freqtrade pour analyse maison."""
         q = urllib.parse.urlencode({"pair": pair, "timeframe": timeframe, "limit": int(limit)})
@@ -204,7 +219,7 @@ class FreqtradeTool:
 
     def run_cli_analysis(self, subcommand, extra_args=None, timeout=45):
         """
-        Exécute une commande Freqtrade hors-ligne/analyse (ex: backtesting, list_strategies, show_config)
+        Exécute une commande Freqtrade hors-ligne/analyse (ex: backtesting, list-strategies, test-pairlist)
         avec garde-fou de sous-commandes autorisées.
         """
         allowed = {"backtesting", "list-strategies", "test-pairlist"}

@@ -25,7 +25,9 @@ C'est un laboratoire personnel, pas un produit fini. Je travaille avec des assis
 
 NOSTROMO explore les informations publiques sur les cryptomonnaies et expérimente une tête de décision HOLD / BUY / SELL reliée à une instance Freqtrade de simulation. Pas de stratégie Freqtrade générée : on utilise l'instance existante, avec des outils dédiés. La v8 de navigation générale reste disponible.
 
-Le mode par défaut observe et propose ; les ordres simulés exigent un armement explicite et une API locale qui confirme réellement `dry_run: true`. Les résultats du modèle ne sont pas encore validés. Voir le [guide CRYPTO-LAB](docs/CRYPTO_LAB.md).
+L'agent observe réellement le navigateur et les bougies, la whitelist et les positions du bot. Il apprend à prévoir la prochaine bougie clôturée, puis utilise les résultats nets des positions simulées identifiées pour renforcer ou pénaliser les choix. Gain net : retour positif. Perte nette : retour négatif. Les poids et le suivi des décisions sont sauvegardés localement.
+
+Le mode par défaut observe, apprend les bougies et propose ; les ordres simulés exigent un armement explicite et une API locale qui confirme réellement `dry_run: true`. Les résultats du modèle ne sont pas encore validés. Voir le [guide CRYPTO-LAB](docs/CRYPTO_LAB.md).
 
 ## Ce que fait le programme
 
@@ -100,6 +102,7 @@ Je veux explorer les modèles du monde numériques : apprendre la conséquence d
 | --- | --- |
 | [weyland_crypto_agent.py](weyland_crypto_agent.py) | nouvelle mission crypto, agent et cockpit |
 | [tools/freqtrade_controller.py](tools/freqtrade_controller.py) | outils Freqtrade, simulation uniquement |
+| [tools/market_observation.py](tools/market_observation.py) | bougies clôturées, état du bot et récompense monétaire |
 | [docs/CRYPTO_LAB.md](docs/CRYPTO_LAB.md) | fonctionnement et limites du laboratoire crypto |
 | [weyland_jepa.py](weyland_jepa.py) | moteur v8 de navigation générale, conservé |
 | [docs/ARCHITECTURE_V8.md](docs/ARCHITECTURE_V8.md) | fonctionnement, métriques et limites |

@@ -130,3 +130,7 @@ La mutualisation avec d'autres machines et services n'est pas un prérequis. Gar
 Le rêve à long terme : une IA qui apprend la logique d'un système numérique et sait montrer pourquoi elle propose une hypothèse. Pour l'instant, on commence par lui apprendre à ne pas se perdre dans un menu.
 
 Retour : [dossier scientifique](DOSSIER_RECHERCHE_2026.md) · [protocole](PROTOCOLE_EXPERIMENTAL.md).
+
+## Première évolution implémentée : boucle marché V2
+
+Le laboratoire crypto lit à présent les observations de l'instance de simulation et apprend une représentation prédictive des bougies à court horizon. La tête de décision reçoit les observations Web, la prévision et l'état du bot, et les demandes acceptées sont reliées au résultat monétaire de la position clôturée. Les gains renforcent la décision et les pertes la pénalisent, avec un signal borné. La mémoire de décision sauvegardée permet de reprendre les retours après redémarrage. Les essais de bout en bout et la validation des performances restent ouverts. Voir [CRYPTO-LAB](CRYPTO_LAB.md).

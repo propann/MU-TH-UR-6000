@@ -20,6 +20,10 @@ from torchvision import transforms
 import uvicorn
 
 from tools.freqtrade_controller import FreqtradeTool
+from tools.market_observation import (
+    MARKET_FEATURES, BOT_FEATURES, bot_features, choose_pair, closed_trade_net_profit, closed_trade_reward,
+    consecutive, parse_candles, trade_open_timestamp,
+)
 
 # ==============================================================================
 # 1. CONFIGURATION
@@ -37,7 +41,8 @@ RECENT_KEYS_SIZE = 24
 BATCH_SIZE = 16
 OLLAMA_TRUST_THRESHOLD = 55.0
 
-WEIGHTS_PATH = "weights/weyland_crypto_jepa.pt"
+LEGACY_WEIGHTS_PATH = "weights/weyland_crypto_jepa.pt"
+WEIGHTS_PATH = "weights/weyland_crypto_market_v2.pt"
 DISCOVERIES_DIR = "discoveries"
 ACTION_LOG_PATH = "logs/freqtrade_actions.jsonl"
 
@@ -313,27 +318,16 @@ class MarkovLatentChain(nn.Module):
 
 
 class TradingPolicyHead(nn.Module):
-    """
-    Réseau de décision autonome de l'IA :
-    Observe (état visuel latent, contexte textuel, résumé d'état Freqtrade : [nb_positions, pnl_pct/10, trust/100])
-    et produit des logits sur 3 décisions :
-      0 = ATTENDRE (observer / ne rien toucher)
-      1 = ACHETER (appeler l'outil force_buy de Freqtrade sur une paire cible)
-      2 = VENDRE (appeler l'outil force_sell de Freqtrade sur une position ouverte)
-    """
-
+    """Politique expérimentale : contexte Web, bot, marché et prévision."""
     def __init__(self, latent_dim=LATENT_DIM, text_dim=TEXT_DIM):
         super().__init__()
         self.net = nn.Sequential(
-            nn.Linear(latent_dim + text_dim + 3, 192),
-            nn.LayerNorm(192),
-            nn.GELU(),
-            nn.Linear(192, 3),
+            nn.Linear(latent_dim + text_dim + BOT_FEATURES + 2 * MARKET_FEATURES, 192),
+            nn.LayerNorm(192), nn.GELU(), nn.Linear(192, 3),
         )
 
-    def forward(self, z_vis, z_txt, ft_features):
-        x = torch.cat([z_vis, z_txt, ft_features], dim=-1)
-        return self.net(x)
+    def forward(self, features):
+        return self.net(features)
 
 
 class WeylandCryptoBrain(nn.Module):
@@ -345,6 +339,10 @@ class WeylandCryptoBrain(nn.Module):
         self.text_to_latent = nn.Linear(TEXT_DIM, LATENT_DIM)
         self.decision_head = DecisionAlignedHead(LATENT_DIM)
         self.markov_chain = MarkovLatentChain(LATENT_DIM, MARKOV_STATES)
+        self.market_predictor = nn.Sequential(
+            nn.Linear(LATENT_DIM + TEXT_DIM + BOT_FEATURES + MARKET_FEATURES, 128),
+            nn.GELU(), nn.Linear(128, MARKET_FEATURES), nn.Tanh(),
+        )
         self.trading_head = TradingPolicyHead(LATENT_DIM, TEXT_DIM)
         self.sub_jepa = SubJEPALoss(latent_dim=LATENT_DIM, num_subspaces=6, sub_dim=32)
         self.logit_scale = nn.Parameter(torch.tensor(2.6592))
@@ -374,56 +372,50 @@ class WeylandCryptoBrain(nn.Module):
         return real_delta, round(trust, 1)
 
     @torch.no_grad()
-    def decide_trading_action(self, obs, page_text, open_trades_count, profit_pct, trust):
-        """
-        Décide de manière autonome si l'IA veut :
-        - 'HOLD' (attendre)
-        - 'BUY' (acheter via l'outil Freqtrade force_buy)
-        - 'SELL' (vendre une position ouverte via l'outil Freqtrade force_sell)
-        """
+    def market_context(self, obs, page_text, snapshot, market, trust):
+        """Fige la perception exacte avant la décision ou prochaine bougie."""
         self.eval()
         z_vis = self.encoder(obs)
         z_txt = self.text_encoder([page_text])
-        ft_feat = torch.tensor(
-            [[min(1.0, open_trades_count / 3.0), max(-1.0, min(1.0, profit_pct / 5.0)), trust / 100.0]],
-            dtype=torch.float32,
-            device=DEVICE,
+        numeric = torch.tensor(
+            [bot_features(snapshot, market.pair, trust) + market.features],
+            dtype=torch.float32, device=DEVICE,
         )
-        logits = self.trading_head(z_vis, z_txt, ft_feat).squeeze(0)
+        return torch.cat([z_vis, z_txt, numeric], dim=-1).detach().cpu()
 
-        # Léger indice lexical complémentaire sur le texte observé
+    def learn_market_transition(self, previous_context, next_market):
+        """Prédiction des caractéristiques de la prochaine bougie clôturée."""
+        predicted = self.market_predictor(previous_context.to(DEVICE))
+        target = torch.tensor([next_market.features], dtype=torch.float32, device=DEVICE)
+        return F.smooth_l1_loss(predicted, target)
+
+    @torch.no_grad()
+    def decide_trading_action(self, market_context, page_text, can_buy, can_sell):
+        self.eval()
+        current = market_context.to(DEVICE)
+        forecast = self.market_predictor(current)
+        features = torch.cat([current, forecast], dim=-1)
         words = set("".join(c.lower() if c.isalnum() else " " for c in (page_text or "")).split())
-        bull = len(words & BULLISH_WORDS)
-        bear = len(words & BEARISH_WORDS)
-        logits[1] += bull * 0.25
-        logits[2] += bear * 0.25
-
-        # Si aucune position n'est ouverte, vendre est impossible
-        if open_trades_count <= 0:
-            logits[2] = -10.0
-
-        probs = F.softmax(logits / 0.7, dim=-1)
-        choice = torch.multinomial(probs, 1).item()
-        mapping = {0: "HOLD", 1: "BUY", 2: "SELL"}
-        return mapping[choice], round(probs[choice].item() * 100.0, 1)
-
-    def train_trading_policy(self, obs_tensor, page_text, action_idx, reward_signal, open_trades_count, profit_pct, trust):
-        """Met à jour la politique d'achat/vente selon une récompense (ex: variation de PnL ou contexte)."""
-        self.train()
-        with torch.no_grad():
-            z_vis = self.encoder(obs_tensor.to(DEVICE))
-            z_txt = self.text_encoder([page_text])
-        ft_feat = torch.tensor(
-            [[min(1.0, open_trades_count / 3.0), max(-1.0, min(1.0, profit_pct / 5.0)), trust / 100.0]],
-            dtype=torch.float32,
-            device=DEVICE,
+        bias = (0.0, len(words & BULLISH_WORDS) * 0.25, len(words & BEARISH_WORDS) * 0.25)
+        allowed = (True, bool(can_buy), bool(can_sell))
+        probs = self._policy_log_probs(features, bias, allowed).exp()
+        choice = torch.multinomial(probs.squeeze(0), 1).item()
+        return ("HOLD", "BUY", "SELL")[choice], round(probs[0, choice].item() * 100, 1), (
+            features.detach().cpu(), bias, allowed, choice
         )
-        logits = self.trading_head(z_vis, z_txt, ft_feat)
-        log_probs = F.log_softmax(logits, dim=-1)
-        chosen_lp = log_probs[0, action_idx]
-        # Récompense centrée et bornée pour éviter l'instabilité
-        adv = max(-2.0, min(2.0, float(reward_signal)))
-        return -chosen_lp * adv
+
+    def _policy_log_probs(self, features, bias, allowed):
+        logits = self.trading_head(features.to(DEVICE))
+        logits = logits + torch.tensor([bias], dtype=logits.dtype, device=logits.device)
+        mask = torch.tensor([allowed], dtype=torch.bool, device=logits.device)
+        return F.log_softmax((logits / 0.7).masked_fill(~mask, float("-inf")), dim=-1)
+
+    def train_trading_policy(self, decision_context, reward_signal):
+        """Rejeu pondéré par résultat net d'une position clôturée et identifiée."""
+        features, bias, allowed, choice = decision_context
+        log_probs = self._policy_log_probs(features, bias, allowed)
+        return -log_probs[0, choice] * max(-2.0, min(2.0, float(reward_signal)))
+
 
     def compute_loss(self, obs_t, action_vec, obs_t1, page_texts):
         z_t = self.encoder(obs_t)
@@ -729,6 +721,16 @@ STATE = {
     "ft_balance": 0.0,
     "ft_profit_pct": 0.0,
     "ft_open_trades": 0,
+    "market_pair": "",
+    "market_timeframe": "",
+    "market_candle_ts": None,
+    "market_close": None,
+    "market_loss": None,
+    "market_updates": 0,
+    "trade_learning_updates": 0,
+    "last_trade_reward": None,
+    "last_trade_net": None,
+    "stake_currency": "",
     "last_ft_decision": "HOLD",
     "step": 0,
     "skipped_updates": 0,
@@ -769,13 +771,11 @@ def _publish_observation(b64, url, title, sparsity_pct, neurons_64):
         STATE["neurons_64"] = neurons_64
 
 
-def _pick_pair_from_text(text):
-    up = (text or "").upper()
-    for pair in DEFAULT_PAIRS:
-        base = pair.split("/")[0]
-        if base in up:
-            return pair
-    return random.choice(DEFAULT_PAIRS)
+def write_checkpoint(data):
+    """Publication atomique du checkpoint local : jamais de fichier partiel."""
+    temp_path = WEIGHTS_PATH + ".tmp"
+    torch.save(data, temp_path)
+    os.replace(temp_path, WEIGHTS_PATH)
 
 
 def agent_worker():
@@ -785,19 +785,55 @@ def agent_worker():
     model = WeylandCryptoBrain().to(DEVICE)
     ft_tool = FreqtradeTool()
 
+    restored = {}
     if os.path.exists(WEIGHTS_PATH):
-        model.load_state_dict(torch.load(WEIGHTS_PATH, map_location=DEVICE, weights_only=True))
+        data = torch.load(WEIGHTS_PATH, map_location="cpu", weights_only=True)
+        if data.get("format_version") == 2:
+            restored = data
+            model.load_state_dict(restored["model"])
+        else:
+            model.load_state_dict(data)
         add_log("SYSTÈME", f"Poids chargés depuis {WEIGHTS_PATH} ({DEVICE}).")
+    elif os.path.exists(LEGACY_WEIGHTS_PATH):
+        old = torch.load(LEGACY_WEIGHTS_PATH, map_location=DEVICE, weights_only=True)
+        current = model.state_dict()
+        compatible = {k: v for k, v in old.items() if k in current
+                      and not k.startswith("trading_head.") and v.shape == current[k].shape}
+        model.load_state_dict(compatible, strict=False)
+        add_log("SYSTÈME", "Mémoire Web v8 reprise ; nouvelles têtes marché et décision initialisées.")
     else:
         add_log("SYSTÈME", f"Cerveau initialisé sur {DEVICE}. Prêt à explorer le web et piloter Freqtrade (dry-run).")
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
+    if restored.get("optimizer"):
+        optimizer.load_state_dict(restored["optimizer"])
     replay_buffer = []
     recent_keys = []
     saved_urls = set()
     last_trust = 100.0
-    prev_profit_pct = None
-    last_trade_action = None
+    last_market = {}
+    market_cache = {}
+    market_poll_at = {}
+    whitelist = []
+    whitelist_poll_at = 0.0
+    same_bot = restored.get("api_url") == ft_tool.api_url
+    last_decision = dict(restored.get("last_decision", {})) if same_bot else {}
+    pending_trades = dict(restored.get("pending_trades", {})) if same_bot else {}
+    trade_poll_at = 0.0
+    market_updates = int(restored.get("market_updates", 0))
+    trade_learning_updates = int(restored.get("trade_learning_updates", 0))
+    market_loss_value = restored.get("market_loss")
+    last_trade_reward = restored.get("last_trade_reward")
+    last_trade_net = restored.get("last_trade_net")
+
+    def save_checkpoint():
+        write_checkpoint({
+            "format_version": 2, "model": model.state_dict(), "optimizer": optimizer.state_dict(),
+            "api_url": ft_tool.api_url, "last_decision": last_decision,
+            "pending_trades": pending_trades, "market_updates": market_updates,
+            "trade_learning_updates": trade_learning_updates, "market_loss": market_loss_value,
+            "last_trade_reward": last_trade_reward, "last_trade_net": last_trade_net,
+        })
 
     with sync_playwright() as p:
         env = CockpitWebEnv(p, start_urls=STATE["seed_urls"])
@@ -813,9 +849,12 @@ def agent_worker():
                 goal = STATE["goal"]
                 ollama_assist = STATE["ollama_assist"]
                 pending_url = STATE["pending_url"]
+                seed_urls = list(STATE["seed_urls"])
+                step = STATE["step"]
                 if pending_url:
                     STATE["pending_url"] = None
 
+            env.seed_urls = seed_urls
             if pending_url:
                 try:
                     add_log("AGENT", f"Ouverture de {pending_url}")
@@ -858,7 +897,7 @@ def agent_worker():
             excerpt = env.extract_text_excerpt()
             context_txt = f"{title} {excerpt[:400]} {goal}"
 
-            # 2. Pilotage autonome de l'outil Freqtrade en mode dry-run
+            # 2. Observation du bot et du marché, prévision, retour de résultat.
             snap = ft_tool.get_snapshot()
             open_trades = snap.get("open_trades", [])
             open_count = len(open_trades)
@@ -866,50 +905,138 @@ def agent_worker():
             cur_bal = float(snap.get("balance", 0.0))
             is_dry = snap.get("dry_run") is True
             is_reach = snap.get("reachable") is True
+            market = None
+            ft_summary = "HOLD (attente de données du bot)"
+            conf_pct = 0.0
+            now = time.monotonic()
 
-            # Renforcement léger si un achat/vente précédent a modifié le PnL %
-            if is_reach and is_dry and prev_profit_pct is not None and last_trade_action in (1, 2):
-                delta_pnl = cur_profit - prev_profit_pct
-                if abs(delta_pnl) > 1e-4:
-                    optimizer.zero_grad()
-                    pol_loss = model.train_trading_policy(
-                        obs_t, title, last_trade_action, delta_pnl * 10.0, open_count, cur_profit, wm_trust
-                    )
-                    pol_loss.backward()
-                    optimizer.step()
-            prev_profit_pct = cur_profit if is_reach and is_dry else None
+            if is_reach and is_dry:
+                if now >= whitelist_poll_at:
+                    whitelist = ft_tool.get_whitelist()
+                    whitelist_poll_at = now + 30.0
+                pair = choose_pair(whitelist, goal, title, step)
+                timeframe = snap.get("timeframe", "")
+                if pair and timeframe:
+                    key = (pair, timeframe)
+                    if now >= market_poll_at.get(key, 0.0):
+                        ok, data = ft_tool.get_pair_candles(pair, timeframe, limit=60)
+                        market_cache[key] = data if ok else None
+                        market_poll_at[key] = now + 15.0
+                    market = parse_candles(market_cache.get(key), pair, timeframe)
 
-            decision_label, conf_pct = model.decide_trading_action(
-                obs_t1, context_txt, open_count, cur_profit, wm_trust
-            )
-            ft_summary = decision_label
+                # Apprendre seulement à partir de positions réellement clôturées et
+                # identifiées comme issues de décisions acceptées par l'API.
+                if pending_trades and now >= trade_poll_at:
+                    trade_poll_at = now + 10.0
+                    trade_id = next(iter(pending_trades))
+                    trade_pair, opened_at, contexts = pending_trades.pop(trade_id)
+                    ok, result = ft_tool.get_trade(trade_id)
+                    reward = closed_trade_reward(result, trade_id, trade_pair, opened_at) if ok else None
+                    if ok and isinstance(result, dict) and trade_open_timestamp(result) not in (None, opened_at):
+                        add_log("FREQTRADE", f"Identité de position #{trade_id} changée ; retour ignoré.")
+                        save_checkpoint()
+                    elif reward is None:
+                        pending_trades[trade_id] = (trade_pair, opened_at, contexts)
+                    else:
+                        for decision_context in contexts if reward != 0.0 else []:
+                            optimizer.zero_grad()
+                            model.train()
+                            pol_loss = model.train_trading_policy(decision_context, reward)
+                            pol_loss.backward()
+                            optimizer.step()
+                            trade_learning_updates += 1
+                        last_trade_reward = reward
+                        last_trade_net = closed_trade_net_profit(result, trade_id, trade_pair, opened_at)
+                        save_checkpoint()
+                        log_ft_action({"action": "TRADE_RESULT", "trade_id": trade_id, "pair": trade_pair,
+                                       "net_profit": last_trade_net, "currency": snap.get("stake_currency", ""), "reward": reward})
+                        add_log("FREQTRADE", f"Position #{trade_id} clôturée : résultat net {last_trade_net:+.4f}, récompense {reward:+.3f}")
 
-            if not is_reach:
-                ft_summary = "HOLD (Freqtrade hors ligne)"
-                last_trade_action = 0
-            elif not is_dry:
-                ft_summary = "HOLD (bloqué : pas en dry_run)"
-                last_trade_action = 0
-            elif not ft_tool.allow_simulated_orders:
-                ft_summary = f"HOLD (observation : proposition {decision_label})"
-                last_trade_action = 0
-            elif decision_label == "BUY" and open_count < 3:
-                pair = _pick_pair_from_text(context_txt)
-                ok_b, res_b = ft_tool.force_buy(pair)
-                last_trade_action = 1 if ok_b else 0
-                ft_summary = f"BUY {pair} ({'OK' if ok_b else res_b})"
-                log_ft_action({"action": "BUY", "pair": pair, "ok": ok_b, "url": url, "trust": wm_trust})
-                add_log("FREQTRADE", ft_summary)
-            elif decision_label == "SELL" and open_count > 0:
-                first_trade = open_trades[0]
-                target_id = first_trade.get("trade_id") or first_trade.get("pair")
-                ok_s, res_s = ft_tool.force_sell(target_id)
-                last_trade_action = 2 if ok_s else 0
-                ft_summary = f"SELL #{target_id} ({'OK' if ok_s else res_s})"
-                log_ft_action({"action": "SELL", "target": target_id, "ok": ok_s, "url": url, "trust": wm_trust})
-                add_log("FREQTRADE", ft_summary)
+                if market is not None:
+                    key = (market.pair, market.timeframe)
+                    context = model.market_context(obs_t1, context_txt, snap, market, wm_trust)
+                    previous = last_market.get(key)
+                    if previous is None or market.candle_ts > previous[0].candle_ts:
+                        if previous and consecutive(previous[0], market):
+                            optimizer.zero_grad()
+                            model.train()
+                            market_loss = model.learn_market_transition(previous[1], market)
+                            market_loss.backward()
+                            optimizer.step()
+                            market_loss_value = round(market_loss.item(), 6)
+                            market_updates += 1
+                        last_market[key] = (market, context)
+                        log_ft_action({"action": "MARKET_OBSERVATION", "pair": market.pair,
+                                       "timeframe": market.timeframe, "candle_ts": market.candle_ts,
+                                       "close": market.close, "features": list(market.features),
+                                       "balance": cur_bal, "profit_pct": cur_profit,
+                                       "open_trades": open_count, "url": url, "title": title,
+                                       "market_prediction_loss": market_loss_value if previous and consecutive(previous[0], market) else None})
+
+                    if market.candle_ts > last_decision.get(key, 0):
+                        pair_trades = [t for t in open_trades if t.get("pair") == market.pair
+                                       and str(t.get("trade_id", "")).isdigit()]
+                        decision_label, conf_pct, decision_context = model.decide_trading_action(
+                            context, context_txt, open_count < 3 and not pair_trades, bool(pair_trades)
+                        )
+                        with STATE_LOCK:
+                            may_act = STATE["running"] and not STATE["paused"]
+                        if may_act:
+                            last_decision[key] = market.candle_ts
+                            ft_summary = f"{decision_label} {market.pair}"
+                            if not ft_tool.allow_simulated_orders:
+                                ft_summary = f"HOLD (observation : proposition {decision_label} {market.pair})"
+                            elif decision_label in ("BUY", "SELL"):
+                                target_id = None
+                                opened_at = None
+                                if decision_label == "BUY":
+                                    ok_order, response = ft_tool.force_buy(market.pair)
+                                    if ok_order and isinstance(response, dict):
+                                        target_id = response.get("trade_id")
+                                        opened_at = trade_open_timestamp(response)
+                                else:
+                                    target_id = pair_trades[0]["trade_id"]
+                                    opened_at = trade_open_timestamp(pair_trades[0])
+                                    ok_order, response = ft_tool.force_sell(target_id)
+                                ft_summary += " (demande acceptée)" if ok_order else " (refus/erreur API)"
+                                log_ft_action({"action": decision_label, "pair": market.pair, "ok": ok_order,
+                                               "trade_id": target_id, "candle_ts": market.candle_ts,
+                                               "timeframe": market.timeframe, "url": url, "trust": wm_trust})
+                                if ok_order and str(target_id).isdigit() and int(target_id) > 0:
+                                    trade_id = int(target_id)
+                                    if opened_at is None:
+                                        found, trade_data = ft_tool.get_trade(trade_id)
+                                        if found and isinstance(trade_data, dict) and trade_data.get("pair") == market.pair:
+                                            opened_at = trade_open_timestamp(trade_data)
+                                    entry = pending_trades.get(trade_id)
+                                    if opened_at is None:
+                                        add_log("FREQTRADE", "Horodatage de position manquant ; aucun apprentissage attribué.")
+                                    elif entry is not None:
+                                        if entry[:2] == (market.pair, opened_at) and not any(c[3] == decision_context[3] for c in entry[2]):
+                                            entry[2].append(decision_context)
+                                    elif len(pending_trades) < 128:
+                                        pending_trades[trade_id] = (market.pair, opened_at, [decision_context])
+                                    else:
+                                        add_log("FREQTRADE", "Suivi des résultats saturé ; nouvelle décision non attribuée.")
+                                elif ok_order:
+                                    add_log("FREQTRADE", "Demande acceptée sans identifiant ; aucun apprentissage attribué.")
+                                if ok_order:
+                                    save_checkpoint()
+                                add_log("FREQTRADE", ft_summary)
+                        else:
+                            ft_summary = "HOLD (agent en pause)"
+                    else:
+                        ft_summary = f"HOLD (bougie déjà observée : {market.pair})"
+                else:
+                    ft_summary = "HOLD (bougies clôturées indisponibles)"
+            elif is_reach:
+                ft_summary = "HOLD (bloqué : dry_run non confirmé)"
             else:
-                last_trade_action = 0
+                whitelist = []
+                whitelist_poll_at = 0.0
+                market_cache.clear()
+                market_poll_at.clear()
+                last_market.clear()
 
             # 3. Apprentissage auto-supervisé du World Model sur les transitions web
             pred_err = align_err = 0.0
@@ -961,6 +1088,16 @@ def agent_worker():
                 STATE["ft_profit_pct"] = cur_profit
                 STATE["ft_open_trades"] = open_count
                 STATE["last_ft_decision"] = ft_summary
+                STATE["market_pair"] = market.pair if market else ""
+                STATE["market_timeframe"] = market.timeframe if market else ""
+                STATE["market_candle_ts"] = market.candle_ts if market else None
+                STATE["market_close"] = market.close if market else None
+                STATE["market_loss"] = market_loss_value
+                STATE["market_updates"] = market_updates
+                STATE["trade_learning_updates"] = trade_learning_updates
+                STATE["last_trade_reward"] = last_trade_reward
+                STATE["last_trade_net"] = last_trade_net
+                STATE["stake_currency"] = snap.get("stake_currency", "")
                 STATE["wm_trust"] = wm_trust
                 STATE["sparsity_pct"] = sparsity_pct
                 STATE["neurons_64"] = neurons_64
@@ -979,10 +1116,10 @@ def agent_worker():
                 add_log("AGENT", f"[{step_num}] {chosen_info['label']} -> Outil FT: {ft_summary} ({conf_pct:.0f}%)")
 
             if step_num % 100 == 0:
-                torch.save(model.state_dict(), WEIGHTS_PATH)
+                save_checkpoint()
                 add_log("SYSTÈME", f"Checkpoint sauvegardé à l'étape {step_num}.")
 
-        torch.save(model.state_dict(), WEIGHTS_PATH)
+        save_checkpoint()
         env.close()
 
 
@@ -1182,6 +1319,10 @@ HTML_DASHBOARD = """<!DOCTYPE html>
         <div class="metric"><div class="label">PNL GLOBAL</div><div class="val" id="m-pnl">0.00%</div></div>
         <div class="metric"><div class="label">POSITIONS</div><div class="val" id="m-pos">0</div></div>
         <div class="metric"><div class="label">ERREUR LATENTE</div><div class="val" id="m-err">0.000</div></div>
+        <div class="metric"><div class="label">PAIRE / BOUGIE</div><div class="val" id="m-market">—</div></div>
+        <div class="metric"><div class="label">APPRENTISSAGE MARCHÉ</div><div class="val" id="m-market-learn">0</div></div>
+        <div class="metric"><div class="label">RETOURS DE TRADES</div><div class="val" id="m-trade-learn">0</div></div>
+        <div class="metric"><div class="label">DERNIER RÉSULTAT / RÉCOMPENSE</div><div class="val" id="m-reward">—</div></div>
       </div>
       <canvas id="loss-chart" width="600" height="80"></canvas>
       <div class="neuron-strip" id="neuron-strip" title="64 premières composantes latentes"></div>
@@ -1282,6 +1423,10 @@ async function pollState() {
     document.getElementById('m-pos').textContent = data.ft_open_trades;
     document.getElementById('m-err').textContent = data.pred_err.toFixed(4);
     document.getElementById('st-ft-dec').textContent = data.last_ft_decision;
+    document.getElementById('m-market').textContent = data.market_pair ? data.market_pair + ' · ' + data.market_timeframe : '—';
+    document.getElementById('m-market-learn').textContent = data.market_updates + (data.market_loss == null ? '' : ' · ' + data.market_loss.toFixed(4));
+    document.getElementById('m-trade-learn').textContent = data.trade_learning_updates;
+    document.getElementById('m-reward').textContent = data.last_trade_reward == null ? '—' : data.last_trade_net.toFixed(3) + ' / ' + data.last_trade_reward.toFixed(3);
     document.getElementById('st-url').textContent = 'URL: ' + data.current_url;
     document.getElementById('st-action').textContent = data.last_action;
     document.getElementById('st-mode').textContent = data.paused ? 'EN PAUSE' : (data.goal ? 'CIBLÉ' : 'LIBRE');
