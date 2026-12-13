@@ -2,6 +2,10 @@
 
 **Proposition de trajectoire R&D — 13 décembre 2026**
 
+## Direction actuelle : CRYPTO-LAB
+
+Le premier terrain d'application métier est désormais le marché des cryptomonnaies : exploration Web, observations du marché, décision expérimentale et outils Freqtrade sans écrire une nouvelle stratégie. Le banc TSSR fictif reste une piste de recherche et de qualification du moteur général, pas la priorité produit immédiate. Les briques du schéma demeurent des objectifs, pas des fonctionnalités validées. La [mission CRYPTO-LAB](CRYPTO_LAB.md) fixe le périmètre actuel (dry-run, budget de simulation proposé de 50 €, aucun compte réel activé).
+
 > Ambition : une IA qui n'a pas besoin de raconter qu'elle sait réparer un réseau pour être capable de retrouver le bouton « état du service ».
 
 ## Ce que je veux construire

@@ -15,3 +15,8 @@ discoveries/*
 .env.*
 *.log
 .pytest_cache/
+logs/*
+!logs/.gitkeep
+signals/
+config.json
+config.*.json

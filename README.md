@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/nostromo.svg" alt="MU-TH-UR 6000 — laboratoire embarqué" width="880">
 
-  **Un navigateur qui essaie d'apprendre à naviguer. Bonne chance à lui.**
+  **Un navigateur qui apprend à naviguer. Maintenant, il étudie aussi les cryptos.**
 
   ![Version](https://img.shields.io/badge/version-8-59C99A)
   ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
@@ -20,6 +20,12 @@ L'idée de MU-TH-UR-6000 est simple : donner à une petite IA un navigateur, lui
 C'est un laboratoire personnel, pas un produit fini. Je travaille avec des assistants IA, notamment pour écrire et revoir du code. Mon but est de comprendre, mettre en place, tester et documenter ce que je construis. Si je ne sais pas expliquer un truc, c'est que j'ai encore du boulot.
 
 > Le navigateur a le droit de se tromper. Le technicien, lui, doit au moins savoir où sont les logs.
+
+## Nouvelle mission : CRYPTO-LAB
+
+NOSTROMO explore les informations publiques sur les cryptomonnaies et expérimente une tête de décision HOLD / BUY / SELL reliée à une instance Freqtrade de simulation. Pas de stratégie Freqtrade générée : on utilise l'instance existante, avec des outils dédiés. La v8 de navigation générale reste disponible.
+
+Le mode par défaut observe et propose ; les ordres simulés exigent un armement explicite et une API locale qui confirme réellement `dry_run: true`. Les résultats du modèle ne sont pas encore validés. Voir le [guide CRYPTO-LAB](docs/CRYPTO_LAB.md).
 
 ## Ce que fait le programme
 
@@ -54,6 +60,8 @@ cd MU-TH-UR-6000
 make install
 make run
 ```
+
+`make run` lance CRYPTO-LAB ; `make run-web` lance le moteur de navigation v8 original. Les deux utilisent le même port : ne pas les lancer simultanément.
 
 Ouvrir [http://127.0.0.1:8080](http://127.0.0.1:8080). L'agent démarre en pause après avoir chargé sa page initiale : choisir un objectif, puis cliquer sur **REPRENDRE**.
 
@@ -90,7 +98,10 @@ Je veux explorer les modèles du monde numériques : apprendre la conséquence d
 
 | Fichier | Contenu |
 | --- | --- |
-| [weyland_jepa.py](weyland_jepa.py) | moteur v8, agent et cockpit |
+| [weyland_crypto_agent.py](weyland_crypto_agent.py) | nouvelle mission crypto, agent et cockpit |
+| [tools/freqtrade_controller.py](tools/freqtrade_controller.py) | outils Freqtrade, simulation uniquement |
+| [docs/CRYPTO_LAB.md](docs/CRYPTO_LAB.md) | fonctionnement et limites du laboratoire crypto |
+| [weyland_jepa.py](weyland_jepa.py) | moteur v8 de navigation générale, conservé |
 | [docs/ARCHITECTURE_V8.md](docs/ARCHITECTURE_V8.md) | fonctionnement, métriques et limites |
 | [docs/GUIDE.md](docs/GUIDE.md) | commandes du cockpit et vérifications |
 | [docs/DOSSIER_RECHERCHE_2026.md](docs/DOSSIER_RECHERCHE_2026.md) | veille scientifique sourcée |

@@ -43,3 +43,9 @@ Ce lot ne modifie ni les fonctions du moteur ni ses dépendances, ne télécharg
 - Conservation des alias du précédent moteur v8 et du champ `impact` de l'historique API. Correction du test de boucle locale : lecture de la constante utilisée par Uvicorn au lieu d'une valeur de repli codée en dur.
 - Guide d'utilisation importé ; architecture et README existants enrichis. Bannière, licence, dépendances, exclusions Git et documents de recherche préservés. Les caches `.pyc` du paquet ne sont pas versionnés.
 - Vérifications : 6 contrôles hors ligne, compilation Python et syntaxe JavaScript du cockpit et de l'extraction DOM. PyTorch absent : entraînement, navigation réelle et arrêt complet non qualifiés.
+
+## 13 décembre 2026 — Mission CRYPTO-LAB
+
+- Import de `MU-TH-UR-6000-CRYPTO-LAB.zip` : agent crypto et contrôleur Freqtrade en complément du moteur v8. `make run` lance le nouveau moteur, `make run-web` conserve l'ancien.
+- Suppression des identifiants prédéfinis ; simulation explicitement armée, contrôle `dry_run` booléen strict, authentification requise, API locale et routes REST actuelles, blocage des sorties globales. Pas de refonte de la politique d'apprentissage.
+- Documentation et logs locaux, sans clé réelle. Les 14 tests hors ligne et contrôles syntaxiques passent ; aucune instance Freqtrade réelle ou simulée n'a été contactée. PyTorch et intégration de bout en bout non qualifiés.

@@ -58,3 +58,7 @@ Mémoire RSS, VRAM, nombre de paramètres et taille réelle des checkpoints, lat
 La [vision NOSTROMO](VISION_NOSTROMO.md) précise les limites observées par lecture statique de la v8 et les pistes d'évolution. Le [protocole expérimental](PROTOCOLE_EXPERIMENTAL.md) fixe les comparateurs et les mesures à préparer. Aucune de ces nouvelles briques n'est encore implémentée.
 
 Voir aussi le [guide d'utilisation](GUIDE.md).
+
+## Nouvelle mission crypto
+
+Cette page décrit le moteur de navigation générale conservé (`make run-web`). Le moteur crypto distinct (`make run`) ajoute une tête de décision et un contrôleur Freqtrade en simulation, décrits dans [CRYPTO-LAB](CRYPTO_LAB.md). Les checkpoints sont distincts.

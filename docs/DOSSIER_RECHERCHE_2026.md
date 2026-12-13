@@ -96,3 +96,7 @@ Voir [PROTOCOLE_EXPERIMENTAL.md](PROTOCOLE_EXPERIMENTAL.md) pour le plan de mesu
 Les articles, dépôts et poids ont leurs propres conditions d'utilisation. Le MIT de NOSTROMO ne couvre pas automatiquement leurs ressources. Vérifier chaque licence et version avant toute intégration. Aucun modèle, poids ni code tiers de ces projets n'a été importé pour cette veille.
 
 > Les papiers donnent des idées. Les tests rendent leur verdict. Le moteur doit gagner sa place dans le rack.
+
+## Addendum — orientation CRYPTO-LAB
+
+Les modèles du monde Web étudiés ici restent les fondations de la perception et de la navigation. Le terrain métier devient l'apprentissage du marché crypto avec Freqtrade en simulation. Relier les observations web aux événements de marché exige des données datées, une évaluation chronologique sans fuite temporelle et des comparateurs simples. Aucun article de cette veille ne démontre la rentabilité du prototype. Voir [la nouvelle mission](CRYPTO_LAB.md) et [son protocole](PROTOCOLE_EXPERIMENTAL.md#extension-prioritaire--crypto-lab).

@@ -151,3 +151,7 @@ Les colonnes vides sont intentionnelles : aucune mesure n'a été réalisée lor
 - [WM-TRUST](https://arxiv.org/abs/2612.00270) : importance d'un audit de fiabilité multidimensionnel.
 
 > Si le petit réseau se fait battre par une recherche de mot-clé, il doit passer l'examen de rattrapage. Pas recevoir une médaille.
+
+## Extension prioritaire : CRYPTO-LAB
+
+Les protocoles précédents restent utiles pour mesurer l'agent Web. Pour la nouvelle mission, compléter par un replay chronologique de données de marché, avec périodes entraînement/validation/test strictement séparées, aucune donnée future, frais et latence de simulation documentés. Baselines HOLD, politique aléatoire et stratégie existante de l'instance sans intervention de l'IA ; comparer à la politique du modèle sur le même flux. Mesurer fréquence des ordres, drawdown, PnL simulé net et robustesse sur plusieurs conditions de marché. Le portefeuille de simulation proposé est de 50 € ou équivalent dans la devise configurée ; aucun montant n'a été appliqué à une instance. Une performance positive en simulation ne constitue pas une validation réelle. Voir [CRYPTO-LAB](CRYPTO_LAB.md).
