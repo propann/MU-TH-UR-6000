@@ -1,0 +1,29 @@
+# Carnet de bord
+
+## 13 décembre 2026 — Première sortie du hangar
+
+Import du dernier paquet git-ready v8. Les versions antérieures restent dans les archives de développement. Aucun historique de commits fictif n'a été créé.
+
+- Deux blocs Python comportaient des chaînes de caractères invalides : corrigés.
+- Échappement des sauts de ligne dans une expression JavaScript utilisée par Playwright : corrigé.
+- Export Markdown : valeurs textuelles échappées dans le frontmatter ; suppression du plancher artificiel de 85 % sur le score.
+- Lecture des poids limitée aux poids PyTorch ; cockpit limité à la boucle locale et agent initialement en pause.
+- Affichage des journaux et découvertes comme texte plutôt que comme HTML.
+- Environnement Python isolé par le Makefile ; dépendances conservées depuis l'archive.
+- Documentation et identité visuelle reprises dans un esprit laboratoire TSSR. Recherche d'origine conservée dans les archives privées, sans import de ses métadonnées.
+
+### Vérifications
+
+- Compilation Python et analyse syntaxique JavaScript du cockpit : OK.
+- Contrôles hors ligne de la source, génération Markdown et paramètres locaux : voir `make test`.
+- Exécution avec PyTorch, apprentissage, navigation et Ollama : non qualifiés à ce stade (PyTorch absent de l'environnement de revue).
+
+### Ensuite
+
+- [ ] Faire un test de démarrage dans une VM Linux avec les dépendances complètes.
+- [ ] Construire un site de test local pour mesurer l'agent sans naviguer au hasard sur Internet.
+- [ ] Tester la sauvegarde et la restauration des checkpoints.
+- [ ] Mesurer le CPU, la RAM, la VRAM et les temps de réponse.
+- [ ] Découper le monolithe en modules avec des tests d'intégration.
+
+Le voyant est vert pour la syntaxe. Il n'est pas encore vert pour le vol interstellaire.

@@ -1,0 +1,101 @@
+<div align="center">
+  <img src="assets/nostromo.svg" alt="MU-TH-UR 6000 — laboratoire embarqué" width="880">
+
+  **Un navigateur qui essaie d'apprendre à naviguer. Bonne chance à lui.**
+
+  ![Version](https://img.shields.io/badge/version-8-59C99A)
+  ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
+  ![Licence](https://img.shields.io/badge/licence-MIT-777777)
+  ![Statut](https://img.shields.io/badge/statut-prototype-E3A94D)
+
+  [Démarrage](#mise-en-route) · [Sous le capot](docs/ARCHITECTURE_V8.md) · [Carnet de bord](docs/JOURNAL.md)
+</div>
+
+## Pourquoi ce projet ?
+
+Je suis azoth, en formation de technicien supérieur systèmes et réseaux (TSSR). J'aime comprendre ce qui se passe sous le capot : les machines, les réseaux, les services, et maintenant les IA qui s'en servent.
+
+L'idée de MU-TH-UR-6000 est simple : donner à une petite IA un navigateur, lui laisser observer les conséquences de ses actions, et voir si elle peut apprendre autre chose que cliquer au hasard. Le tout sans réclamer un datacenter à la NASA.
+
+C'est un laboratoire personnel, pas un produit fini. Je travaille avec des assistants IA, notamment pour écrire et revoir du code. Mon but est de comprendre, mettre en place, tester et documenter ce que je construis. Si je ne sais pas expliquer un truc, c'est que j'ai encore du boulot.
+
+> Le navigateur a le droit de se tromper. Le technicien, lui, doit au moins savoir où sont les logs.
+
+## Ce que fait le programme
+
+- Observe une page web via une capture Chromium et les éléments interactifs de son DOM.
+- Représente la page par un vecteur latent et tente de prédire ce qui changera après une action.
+- Choisit des actions selon un objectif ou un mode exploration, avec un apprentissage en ligne.
+- Affiche les captures, actions, erreurs de prédiction et indicateurs du modèle dans un cockpit web local.
+- Enregistre des fiches Markdown de découvertes et des checkpoints PyTorch.
+- Peut demander conseil à Ollama, si on active cette option. Aucun modèle Ollama n'est nécessaire pour le mode normal.
+
+```mermaid
+flowchart LR
+    A[Chromium] -->|image + DOM| B[Encodeur et candidats]
+    B --> C[Prédiction latente]
+    C --> D[Choix d'action]
+    D --> A
+    A -->|nouvel état| E[Apprentissage]
+    E --> C
+    C --> F[Cockpit FastAPI]
+    A --> G[Fiches Markdown]
+```
+
+Les indicateurs du cockpit sont des heuristiques internes, pas des garanties de fiabilité. Les performances et la consommation réelles restent à mesurer.
+
+## Mise en route
+
+Sur Linux, avec Python 3.10+, Git et Internet pour installer les dépendances :
+
+```bash
+git clone https://github.com/propann/MU-TH-UR-6000.git
+cd MU-TH-UR-6000
+make install
+make run
+```
+
+Ouvrir [http://127.0.0.1:8080](http://127.0.0.1:8080). L'agent démarre en pause après avoir chargé sa page initiale : choisir un objectif, puis cliquer sur **REPRENDRE**.
+
+Exemple de mission : `architecture réseau IPv6`. Pour effacer l'objectif, envoyer `/libre`. Une URL HTTP(S) permet aussi de charger directement une page.
+
+Sous Linux, Chromium peut réclamer des bibliothèques système. Utiliser au besoin `.venv/bin/python -m playwright install --with-deps chromium`.
+
+**Ollama (facultatif).** Le bouton OLLAMA doit être activé dans le cockpit. Le serveur et le modèle doivent déjà être installés. Par défaut, le programme vise `http://localhost:11434/api/generate` et `llama3.2` ; les variables `OLLAMA_URL` et `OLLAMA_MODEL` permettent de les modifier.
+
+## Ce que j'y travaille côté TSSR
+
+| Domaine | Application dans ce projet |
+| --- | --- |
+| Linux | environnement Python isolé, dépendances, processus |
+| Réseau | HTTP, services locaux, navigation, API Ollama |
+| Exploitation | logs, état du service, checkpoints, diagnostic |
+| Sécurité | écoute locale, séparation des données privées et du code |
+| Documentation | procédure reproductible, limites et revue des changements |
+
+## Attention, laboratoire en service
+
+- L'agent peut cliquer et saisir du texte automatiquement. Utiliser un environnement isolé, des sites de test autorisés et sans comptes connectés. Ne pas lui fournir de secrets.
+- Le cockpit est prévu pour une utilisation locale, sans authentification. Ne pas l'exposer sur Internet ou un réseau partagé. Il ne constitue pas une sandbox de sécurité.
+- Les poids et découvertes restent locaux et sont exclus de Git. Avec Ollama activé, l'objectif, le titre et les libellés d'actions sont transmis au serveur configuré.
+- La v8 a été importée et corrigée pour permettre les contrôles statiques. L'entraînement complet et la navigation réelle restent à qualifier.
+
+## Où chercher ?
+
+| Fichier | Contenu |
+| --- | --- |
+| [weyland_jepa.py](weyland_jepa.py) | moteur v8, agent et cockpit |
+| [docs/ARCHITECTURE_V8.md](docs/ARCHITECTURE_V8.md) | fonctionnement, métriques et limites |
+| [docs/DOSSIER_RECHERCHE_2026.md](docs/DOSSIER_RECHERCHE_2026.md) | pistes de recherche à étudier |
+| [docs/JOURNAL.md](docs/JOURNAL.md) | historique et état des vérifications |
+| [tests/](tests/) | premiers contrôles hors ligne |
+
+Licence [MIT](LICENSE). Projet indépendant, clin d'œil à la science-fiction, sans affiliation à une franchise.
+
+<div align="center">
+
+`azoth@nostromo:~$ journalctl -f`
+
+Si ça marche du premier coup, regarder quand même les logs.
+
+</div>

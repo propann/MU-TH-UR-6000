@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 250" role="img" aria-label="MU-TH-UR 6000, laboratoire embarqué">
+  <rect width="880" height="250" rx="12" fill="#101918"/>
+  <rect x="18" y="18" width="844" height="214" rx="8" fill="none" stroke="#315749"/>
+  <g stroke="#284137" stroke-width="1" opacity=".6">
+    <path d="M28 64H852 M28 184H852 M690 64V184 M740 64V184 M790 64V184 M840 64V184 M690 104H852 M690 144H852"/>
+  </g>
+  <g font-family="monospace" fill="#77d9ae">
+    <text x="40" y="46" font-size="13" letter-spacing="2">AZOTH / HOMELAB  //  SYSTEMES ET RESEAUX</text>
+    <text x="40" y="112" font-size="46" font-weight="bold" letter-spacing="2">MU-TH-UR 6000</text>
+    <text x="43" y="143" font-size="16" letter-spacing="2">WEYLAND-JEPA / LABORATOIRE EMBARQUE</text>
+    <text x="43" y="165" font-size="12" fill="#a4bdb0">Un prototype. Des paquets. Quelques neurones.</text>
+    <circle cx="47" cy="207" r="5" fill="#e7b56d"/>
+    <text x="61" y="211" font-size="12" fill="#e7b56d">V8 / EN EXPERIMENTATION</text>
+    <text x="620" y="211" font-size="12">OPERATOR: AZOTH</text>
+  </g>
+  <g fill="none" stroke="#77d9ae" stroke-width="2">
+    <circle cx="765" cy="123" r="45"/>
+    <circle cx="765" cy="123" r="27" stroke-dasharray="4 5"/>
+    <path d="M715 123h100 M765 73v100 M765 123l30-31"/>
+    <circle cx="795" cy="92" r="4" fill="#e7b56d" stroke="none"/>
+  </g>
+</svg>
