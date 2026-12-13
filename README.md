@@ -92,6 +92,7 @@ Je veux explorer les modèles du monde numériques : apprendre la conséquence d
 | --- | --- |
 | [weyland_jepa.py](weyland_jepa.py) | moteur v8, agent et cockpit |
 | [docs/ARCHITECTURE_V8.md](docs/ARCHITECTURE_V8.md) | fonctionnement, métriques et limites |
+| [docs/GUIDE.md](docs/GUIDE.md) | commandes du cockpit et vérifications |
 | [docs/DOSSIER_RECHERCHE_2026.md](docs/DOSSIER_RECHERCHE_2026.md) | veille scientifique sourcée |
 | [docs/VISION_NOSTROMO.md](docs/VISION_NOSTROMO.md) | architecture cible et feuille de route V9–V13 |
 | [docs/PROTOCOLE_EXPERIMENTAL.md](docs/PROTOCOLE_EXPERIMENTAL.md) | hypothèses, benchmarks et critères de validation |

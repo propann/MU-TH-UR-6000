@@ -13,7 +13,7 @@ run:
 	$(VENV_PYTHON) weyland_jepa.py
 
 test:
-	$(PYTHON) -m unittest discover -s tests -v
+	@if [ -x $(VENV_PYTHON) ]; then $(VENV_PYTHON) -m unittest discover -s tests -v; else $(PYTHON) -m unittest discover -s tests -v; fi
 
 clean:
 	rm -rf __pycache__ tests/__pycache__ *.log

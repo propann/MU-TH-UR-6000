@@ -4,8 +4,8 @@ Le prototype regroupe encore le moteur, le navigateur et le cockpit dans un seul
 
 ## La boucle principale
 
-1. Chromium (Playwright) charge et observe la page : image redimensionnée à 128 × 128, titre, URL et candidats interactifs.
-2. L'encodeur visuel produit un vecteur latent de 192 dimensions. Le DOM fournit jusqu'à 24 candidats, défilements compris.
+1. Chromium (Playwright) charge et observe la page : image redimensionnée à 128 × 128, titre, URL et candidats interactifs. Un nouvel onglet est mémorisé par le callback puis synchronisé lors de la prochaine observation.
+2. L'encodeur visuel produit un vecteur latent de 192 dimensions. Le DOM fournit jusqu'à 22 éléments visibles plus deux défilements (24 candidats au total). La classe principale est désormais `WeylandJEPA` ; l'ancien nom `WeylandJEPAv8` reste disponible.
 3. Le prédicteur estime l'état latent suivant pour les actions candidates. Le choix est probabiliste : curiosité, similarité textuelle, utilité et atteignabilité Markov.
 4. L'agent effectue l'action et observe le nouvel état. Les transitions dont le changement dépasse le seuil de nouveauté alimentent un buffer de 256 entrées.
 5. À partir de 16 transitions, une mise à jour AdamW combine prédiction, alignement texte-image, tête de décision, régularisation orthogonale, parcimonie et prototypes.
@@ -44,6 +44,8 @@ Il s'agit de briques inspirées de travaux JEPA, pas de reproductions certifiée
 | POST | `/api/ollama` | assistance facultative |
 | POST | `/api/command` | objectif, URL ou mode libre, JSON avec champ `text` |
 
+Lors de l'arrêt de FastAPI, le drapeau de la boucle d'agent est désactivé ; le programme principal attend le thread au maximum cinq secondes. L'arrêt et la sauvegarde complète restent à qualifier en exécution réelle.
+
 Le service n'est pas authentifié ; conserver l'écoute locale. Le navigateur part d'une session vierge et peut interagir avec des sites, donc utiliser une VM ou un environnement de test et éviter les comptes ou données sensibles. Même en pause, le chargement initial accède au réseau. Ne charger que des checkpoints de confiance.
 
 ## Ce qu'il faut encore mesurer
@@ -54,3 +56,5 @@ Mémoire RSS, VRAM, nombre de paramètres et taille réelle des checkpoints, lat
 ## Vers les prochaines versions
 
 La [vision NOSTROMO](VISION_NOSTROMO.md) précise les limites observées par lecture statique de la v8 et les pistes d'évolution. Le [protocole expérimental](PROTOCOLE_EXPERIMENTAL.md) fixe les comparateurs et les mesures à préparer. Aucune de ces nouvelles briques n'est encore implémentée.
+
+Voir aussi le [guide d'utilisation](GUIDE.md).

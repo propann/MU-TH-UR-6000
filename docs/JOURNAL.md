@@ -36,3 +36,10 @@ Le voyant est vert pour la syntaxe. Il n'est pas encore vert pour le vol interst
 - Mise en place documentaire d'un protocole comparatif, de critères d'arrêt et de métriques de réussite, incertitude et ressources.
 
 Ce lot ne modifie ni les fonctions du moteur ni ses dépendances, ne télécharge aucun modèle et ne lance pas d'entraînement. Les résultats restent à produire.
+
+## 13 décembre 2026 — Import du paquet clean
+
+- Intégration de `MU-TH-UR-6000-clean.zip` : moteur réorganisé, constantes centralisées, synchronisation différée des onglets Chromium, demande d'arrêt de l'agent à la fermeture FastAPI et Makefile de test adapté à l'environnement virtuel.
+- Conservation des alias du précédent moteur v8 et du champ `impact` de l'historique API. Correction du test de boucle locale : lecture de la constante utilisée par Uvicorn au lieu d'une valeur de repli codée en dur.
+- Guide d'utilisation importé ; architecture et README existants enrichis. Bannière, licence, dépendances, exclusions Git et documents de recherche préservés. Les caches `.pyc` du paquet ne sont pas versionnés.
+- Vérifications : 6 contrôles hors ligne, compilation Python et syntaxe JavaScript du cockpit et de l'extraction DOM. PyTorch absent : entraînement, navigation réelle et arrêt complet non qualifiés.
