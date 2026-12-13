@@ -23,6 +23,8 @@ Le prototype regroupe encore le moteur, le navigateur et le cockpit dans un seul
 | Régularisation | `SubJEPALoss` : base orthogonale QR, fonctions caractéristiques |
 | Assistance | `ask_ollama_mentor` : indice conseillé si l'option est active et WM-Trust inférieur à 55 % |
 
+**Précision de nomenclature :** le MC-JEPA publié par Bardes et al. concerne le mouvement et le contenu. La chaîne de Markov de la v8 est une conception interne non conditionnée par l'action ; voir [la veille scientifique](DOSSIER_RECHERCHE_2026.md#4-planification-et-mémoire).
+
 Il s'agit de briques inspirées de travaux JEPA, pas de reproductions certifiées de leurs architectures. L'horizon Markov ne constitue pas une garantie de planification de trois clics. Le conseil Ollama remplace ponctuellement le choix d'action ; il n'y a pas de perte de distillation supervisée dédiée dans cette version.
 
 ## Indicateurs et données
@@ -47,3 +49,8 @@ Le service n'est pas authentifié ; conserver l'écoute locale. Le navigateur pa
 ## Ce qu'il faut encore mesurer
 
 Mémoire RSS, VRAM, nombre de paramètres et taille réelle des checkpoints, latence p50/p95, taux de réussite sur scénarios reproductibles, robustesse de l'apprentissage, comparaison avec une politique aléatoire. Pas de chiffre annoncé tant qu'il n'a pas été mesuré.
+
+
+## Vers les prochaines versions
+
+La [vision NOSTROMO](VISION_NOSTROMO.md) précise les limites observées par lecture statique de la v8 et les pistes d'évolution. Le [protocole expérimental](PROTOCOLE_EXPERIMENTAL.md) fixe les comparateurs et les mesures à préparer. Aucune de ces nouvelles briques n'est encore implémentée.

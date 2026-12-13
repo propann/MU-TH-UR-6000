@@ -27,3 +27,12 @@ Import du dernier paquet git-ready v8. Les versions antérieures restent dans le
 - [ ] Découper le monolithe en modules avec des tests d'intégration.
 
 Le voyant est vert pour la syntaxe. Il n'est pas encore vert pour le vol interstellaire.
+
+## 13 décembre 2026 — Veille scientifique et plan de vol
+
+- Rapprochement des recherches JEPA, modèles du monde Web et benchmarks reproductibles (sources primaires liées dans le dossier R&D).
+- Clarification des noms MC-JEPA, WM-Trust, LpWM et des différences entre inspiration et reproduction.
+- Analyse statique des limites de la v8 ; définition de la vision V9–V13 et d'un banc TSSR fictif isolé.
+- Mise en place documentaire d'un protocole comparatif, de critères d'arrêt et de métriques de réussite, incertitude et ressources.
+
+Ce lot ne modifie ni les fonctions du moteur ni ses dépendances, ne télécharge aucun modèle et ne lance pas d'entraînement. Les résultats restent à produire.

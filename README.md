@@ -8,7 +8,7 @@
   ![Licence](https://img.shields.io/badge/licence-MIT-777777)
   ![Statut](https://img.shields.io/badge/statut-prototype-E3A94D)
 
-  [Démarrage](#mise-en-route) · [Sous le capot](docs/ARCHITECTURE_V8.md) · [Carnet de bord](docs/JOURNAL.md)
+  [Démarrage](#mise-en-route) · [Sous le capot](docs/ARCHITECTURE_V8.md) · [Carnet de bord](docs/JOURNAL.md) · [Vision R&D](docs/VISION_NOSTROMO.md)
 </div>
 
 ## Pourquoi ce projet ?
@@ -80,13 +80,21 @@ Sous Linux, Chromium peut réclamer des bibliothèques système. Utiliser au bes
 - Les poids et découvertes restent locaux et sont exclus de Git. Avec Ollama activé, l'objectif, le titre et les libellés d'actions sont transmis au serveur configuré.
 - La v8 a été importée et corrigée pour permettre les contrôles statiques. L'entraînement complet et la navigation réelle restent à qualifier.
 
+## Le prochain voyage
+
+Je veux explorer les modèles du monde numériques : apprendre la conséquence d'une action, mémoriser une navigation et reconnaître un incident dans un laboratoire systèmes et réseaux fictif. Avant de parler d'intelligence, il faudra battre une politique simple sur les mêmes missions.
+
+[La vision NOSTROMO](docs/VISION_NOSTROMO.md) pose l'architecture future, [la veille scientifique](docs/DOSSIER_RECHERCHE_2026.md) donne les sources, et [le protocole expérimental](docs/PROTOCOLE_EXPERIMENTAL.md) définit les preuves attendues. Rien de tout cela n'est annoncé comme déjà implémenté.
+
 ## Où chercher ?
 
 | Fichier | Contenu |
 | --- | --- |
 | [weyland_jepa.py](weyland_jepa.py) | moteur v8, agent et cockpit |
 | [docs/ARCHITECTURE_V8.md](docs/ARCHITECTURE_V8.md) | fonctionnement, métriques et limites |
-| [docs/DOSSIER_RECHERCHE_2026.md](docs/DOSSIER_RECHERCHE_2026.md) | pistes de recherche à étudier |
+| [docs/DOSSIER_RECHERCHE_2026.md](docs/DOSSIER_RECHERCHE_2026.md) | veille scientifique sourcée |
+| [docs/VISION_NOSTROMO.md](docs/VISION_NOSTROMO.md) | architecture cible et feuille de route V9–V13 |
+| [docs/PROTOCOLE_EXPERIMENTAL.md](docs/PROTOCOLE_EXPERIMENTAL.md) | hypothèses, benchmarks et critères de validation |
 | [docs/JOURNAL.md](docs/JOURNAL.md) | historique et état des vérifications |
 | [tests/](tests/) | premiers contrôles hors ligne |
 
