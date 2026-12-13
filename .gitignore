@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+*.pt
+*.pth
+weights/*
+!weights/.gitkeep
+discoveries/*
+!discoveries/.gitkeep
+.vscode/
+.idea/
+.DS_Store
+.env
+.env.*
+*.log
+.pytest_cache/
