@@ -4,6 +4,8 @@
 
 ## Direction actuelle : CRYPTO-LAB
 
+> 🔴 **Urgence du 14 décembre 2026** : l'agent apprend d'abord à lire des graphiques de marché réels, hors ligne, avant de retourner observer le direct. Voir le [plan d'évolution marché](PLAN_EVOLUTION_MARCHE.md).
+
 Le premier terrain d'application métier est désormais le marché des cryptomonnaies : exploration Web, observations du marché, décision expérimentale et outils Freqtrade sans écrire une nouvelle stratégie. Le banc TSSR fictif reste une piste de recherche et de qualification du moteur général, pas la priorité produit immédiate. Les briques du schéma demeurent des objectifs, pas des fonctionnalités validées. La [mission CRYPTO-LAB](CRYPTO_LAB.md) fixe le périmètre actuel (dry-run, budget de simulation proposé de 50 €, aucun compte réel activé).
 
 > Ambition : une IA qui n'a pas besoin de raconter qu'elle sait réparer un réseau pour être capable de retrouver le bouton « état du service ».
@@ -91,6 +93,7 @@ Ces observations sont issues de la lecture statique du code v8. Il faut les conf
 
 | Version cible | Mission | Passage au lot suivant |
 | --- | --- | --- |
+| 🔴 **V9-MARCHÉ / École des graphiques — URGENCE (14/12/2026)** | Données réelles Hyperliquid via Freqtrade (archivage quotidien), pré-entraînement JEPA hors ligne sur graphiques, examen sur période jamais vue, décision apprise sur l'historique, navigation cantonnée aux sites de graphiques. Détail : [PLAN_EVOLUTION_MARCHE](PLAN_EVOLUTION_MARCHE.md) | Bat le hasard, la persistance et une moyenne mobile sur la période d'examen ; aucune boucle de blocage en direct. **Passe avant V9.** |
 | **V9 / Banc d'essai** | Refactorisation sans régression, site local, exécution déterministe, logs durables, baseline aléatoire et heuristique | Une tâche répétable, redémarrage prouvé, métriques reproducibles et contrôle d'actions testé |
 | **V10 / Perception** | Comparer encodeurs et pertes, transitions ramifiées, prédiction discriminative | Généralisation sur templates non vus, latents informatifs, amélioration reproductible face à la baseline sans world model |
 | **V11 / Mémoire & décision** | Graphe action-état, mémoire temporelle, replanification, calibration | Gain sur tâches à plusieurs pas, abstention mesurée, échec géré proprement |

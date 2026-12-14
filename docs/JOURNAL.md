@@ -1,5 +1,26 @@
 # Carnet de bord
 
+## 14 décembre 2026 — Retour au hangar : l'école des graphiques
+
+Première journée complète en conditions réelles, en mode observation (aucun ordre). Bilan honnête : l'agent tourne, mais il apprend très peu.
+
+- Sur environ 10 h 40 : 180 vraies navigations, 1 820 revisites de la même page, 46 % de pages de vérification anti-robot.
+- Une boucle de 6 h 48 sur un mur de consentement d'un réseau social, atteint depuis un site de graphiques.
+- Seulement 130 mises à jour du modèle de marché sur la journée.
+- Relecture du code : risque d'effondrement de la représentation (pas d'encodeur cible EMA), choix d'action dominé par la ressemblance de texte, apprentissage de décision très bruité.
+
+### Décision
+
+Passage en **mode urgence** sur un nouveau plan : apprendre d'abord sur des graphiques de marché réels (Hyperliquid via Freqtrade), hors ligne, avec un examen sur une période jamais vue, puis revenir en direct en ne visitant que des sites de graphiques. Plan complet : [PLAN_EVOLUTION_MARCHE](PLAN_EVOLUTION_MARCHE.md).
+
+### Ensuite (urgent)
+
+- [ ] U1 — Archivage quotidien des bougies Hyperliquid (15m, 1h, 4h, 1d).
+- [ ] U2 — Liste blanche de domaines, sortie d'impasse, navigateur en français.
+- [ ] U3 — Resynchroniser ce dépôt avec la copie intégrée (correctifs de navigation et de persistance).
+
+Le voyant passe à l'orange : le vaisseau vole, mais il tourne autour de la même station. Cap sur l'école.
+
 ## 13 décembre 2026 — Première sortie du hangar
 
 Import du dernier paquet git-ready v8. Les versions antérieures restent dans les archives de développement. Aucun historique de commits fictif n'a été créé.

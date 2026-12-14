@@ -27,6 +27,8 @@ NOSTROMO explore les informations publiques sur les cryptomonnaies et expérimen
 
 L'agent observe réellement le navigateur et les bougies, la whitelist et les positions du bot. Il apprend à prévoir la prochaine bougie clôturée, puis utilise les résultats nets des positions simulées identifiées pour renforcer ou pénaliser les choix. Gain net : retour positif. Perte nette : retour négatif. Les poids et le suivi des décisions sont sauvegardés localement.
 
+> 🔴 **Priorité du moment — l'école des graphiques.** Sur le web ouvert, l'agent passait la moitié de son temps bloqué par des captchas et n'apprenait presque rien du marché. Il va d'abord s'entraîner hors ligne sur de vraies bougies Hyperliquid récupérées par Freqtrade, passer un examen sur une période qu'il n'a jamais vue, puis revenir en direct en ne visitant que des sites de graphiques. Tout est détaillé dans le [plan d'évolution marché](docs/PLAN_EVOLUTION_MARCHE.md).
+
 Le mode par défaut observe, apprend les bougies et propose ; les ordres simulés exigent un armement explicite et une API locale qui confirme réellement `dry_run: true`. Les résultats du modèle ne sont pas encore validés. Voir le [guide CRYPTO-LAB](docs/CRYPTO_LAB.md).
 
 ## Ce que fait le programme
@@ -94,7 +96,7 @@ Sous Linux, Chromium peut réclamer des bibliothèques système. Utiliser au bes
 
 Je veux explorer les modèles du monde numériques : apprendre la conséquence d'une action, mémoriser une navigation et reconnaître un incident dans un laboratoire systèmes et réseaux fictif. Avant de parler d'intelligence, il faudra battre une politique simple sur les mêmes missions.
 
-[La vision NOSTROMO](docs/VISION_NOSTROMO.md) pose l'architecture future, [la veille scientifique](docs/DOSSIER_RECHERCHE_2026.md) donne les sources, et [le protocole expérimental](docs/PROTOCOLE_EXPERIMENTAL.md) définit les preuves attendues. Rien de tout cela n'est annoncé comme déjà implémenté.
+[Le plan d'évolution marché](docs/PLAN_EVOLUTION_MARCHE.md) est l'étape urgente en cours, [la vision NOSTROMO](docs/VISION_NOSTROMO.md) pose l'architecture future, [la veille scientifique](docs/DOSSIER_RECHERCHE_2026.md) donne les sources, et [le protocole expérimental](docs/PROTOCOLE_EXPERIMENTAL.md) définit les preuves attendues. Rien de tout cela n'est annoncé comme déjà implémenté.
 
 ## Où chercher ?
 
