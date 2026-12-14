@@ -11,13 +11,13 @@ Première journée complète en conditions réelles, en mode observation (aucun 
 
 ### Décision
 
-Passage en **mode urgence** sur un nouveau plan : apprendre d'abord sur des graphiques de marché réels (Hyperliquid via Freqtrade), hors ligne, avec un examen sur une période jamais vue, puis revenir en direct en ne visitant que des sites de graphiques. Plan complet : [PLAN_EVOLUTION_MARCHE](PLAN_EVOLUTION_MARCHE.md).
+Passage en **mode urgence** sur un nouveau plan : apprendre d'abord sur des graphiques de marché réels, hors ligne (gros jeux de données Binance pour l'entraînement, et uniquement pour ça ; Hyperliquid comme marché cible et examen de transfert), avec un examen sur une période jamais vue, puis revenir en direct en ne visitant que des sites de graphiques. Plan complet : [PLAN_EVOLUTION_MARCHE](PLAN_EVOLUTION_MARCHE.md).
 
 ### Ensuite (urgent)
 
-- [ ] U1 — Archivage quotidien des bougies Hyperliquid (15m, 1h, 4h, 1d).
+- [ ] U1a — Télécharger le gros jeu de données Binance (plusieurs années, empreintes vérifiées).
+- [ ] U1b — Archivage quotidien des bougies Hyperliquid (15m, 1h, 4h, 1d).
 - [ ] U2 — Liste blanche de domaines, sortie d'impasse, navigateur en français.
-- [ ] U3 — Resynchroniser ce dépôt avec la copie intégrée (correctifs de navigation et de persistance).
 
 Le voyant passe à l'orange : le vaisseau vole, mais il tourne autour de la même station. Cap sur l'école.
 
