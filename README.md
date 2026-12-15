@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/nostromo.svg" alt="MU-TH-UR 6000 — laboratoire embarqué" width="880">
+  <img src="assets/banniere.svg" alt="MU-TH-UR 6000 — une petite IA qui apprend à naviguer toute seule" width="100%">
 
   **Un navigateur qui apprend à naviguer. Maintenant, il étudie aussi les cryptos.**
 
